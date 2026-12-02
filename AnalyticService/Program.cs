@@ -22,6 +22,8 @@ namespace AnalyticService
                 });
             });
 
+            builder.Services.AddHostedService<KafkaConsumerWorker>();
+
             var app = builder.Build();
 
             // Мапим наш gRPC-сервис

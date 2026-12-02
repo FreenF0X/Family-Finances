@@ -46,6 +46,8 @@ services:
     depends_on:
       budget_postgres:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   auth_service:
@@ -73,6 +75,9 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:5276
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   kafka:
@@ -95,6 +100,14 @@ services:
       KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
       KAFKA_LOG_DIRS: '/tmp/kraft-combined-logs'
       CLUSTER_ID: 'MkU3OEVBNTcwNTJENDM2Qk'
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.6.0
+    depends_on:
+      kafka:
+        condition: service_started
+    entrypoint: [ "sh", "-c", "sleep 10 && kafka-topics --create --if-not-exists --topic transactions --bootstrap-server kafka:29092 --partitions 1 --replication-factor 1" ]
+    restart: "no"
 
 volumes:
   postgres_data:
