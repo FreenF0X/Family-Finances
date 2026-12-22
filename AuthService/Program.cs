@@ -12,6 +12,9 @@ namespace AuthService
     {
         public static async Task Main(string[] args)
         {
+            // Включаем маппинг названий свойство snake_case -> PascalCase
+            Dapper.DefaultTypeMap.MatchNamesWithUnderscores = true;
+
             var builder = WebApplication.CreateBuilder(args);
 
             builder.Services.AddSingleton<IDbConnectionFactory>(_ =>

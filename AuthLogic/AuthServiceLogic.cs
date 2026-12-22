@@ -58,7 +58,13 @@ namespace AuthLogic
         {
             var user = await _userRepository.GetByLoginAsync(login);
             if (user is null)
+            {
+                Console.WriteLine($"User '{login}' not found");
                 return AuthResult.Fail(AuthError.InvalidCredentials);
+            }
+                
+
+            Console.WriteLine(user.PasswordHash);
 
             var verification = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
             if (verification == PasswordVerificationResult.Failed)
