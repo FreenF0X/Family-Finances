@@ -1,4 +1,5 @@
 using AuthLogic;
+using Confluent.Kafka;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -46,6 +47,15 @@ namespace AuthService
                 });
 
             builder.Services.AddAuthorization();
+
+            builder.Services.AddSingleton<IProducer<string, string>>(sp =>
+            {
+                var config = new ProducerConfig
+                {
+                    BootstrapServers = builder.Configuration["Kafka:BootstrapServers"]
+                };
+                return new ProducerBuilder<string, string>(config).Build();
+            });
 
             var app = builder.Build();
 
