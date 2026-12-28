@@ -10,6 +10,7 @@ using System.Text;
 using BudgetService.Protos;
 using Grpc;
 using Confluent.Kafka;
+using BudgetService.Services;
 
 
 namespace BudgetService
@@ -52,7 +53,7 @@ namespace BudgetService
             {
                 c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                 {
-                    Description = "¬ведите JWT токен",
+                    Description = "¬ведите JWT-токен",
                     Name = "Authorization",
                     In = ParameterLocation.Header,
                     Type = SecuritySchemeType.Http,
@@ -89,6 +90,9 @@ namespace BudgetService
                 };
                 return new ProducerBuilder<string, string>(config).Build();
             });
+
+            //регистраци€ kafka Consumer
+            builder.Services.AddHostedService<UserConsumerWorker>();
 
             var app = builder.Build();
 

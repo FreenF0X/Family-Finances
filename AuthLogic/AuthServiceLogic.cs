@@ -5,25 +5,29 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
+using Confluent.Kafka;
+using Microsoft.Extensions.Logging;
 
 namespace AuthLogic
 {
-    public class AuthServiceLogic: IAuthServiceLogic
+    public class AuthServiceLogic : IAuthServiceLogic
     {
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher<IdentityUser> _passwordHasher;
         private readonly ITokenGenerator _tokenGenerator;
-
+        private readonly IProducer<string, string> _producer;
         private static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(7);
 
         public AuthServiceLogic(
             IUserRepository userRepository,
             IPasswordHasher<IdentityUser> passwordHasher,
-            ITokenGenerator tokenGenerator)
+            ITokenGenerator tokenGenerator,
+            IProducer<string, string> producer)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
             _tokenGenerator = tokenGenerator;
+            _producer = producer;
         }
 
         public async Task<AuthResult> RegisterAsync(string login, string password, string? email)
@@ -44,6 +48,17 @@ namespace AuthLogic
 
             await _userRepository.CreateAsync(user);
 
+            var @event = new
+            {
+                UserId = user.Id,
+                Login = user.Login
+            };
+            await _producer.ProduceAsync("createdUsers", new Message<string, string>
+            {
+                Key = user.Id.ToString(),
+                Value = System.Text.Json.JsonSerializer.Serialize(@event)
+            });
+
             // Регистрация сразу логинит пользователя
             var accessToken = _tokenGenerator.GenerateAccessToken(user);
             var refreshToken = _tokenGenerator.GenerateRefreshToken();
@@ -62,7 +77,7 @@ namespace AuthLogic
                 Console.WriteLine($"User '{login}' not found");
                 return AuthResult.Fail(AuthError.InvalidCredentials);
             }
-                
+
 
             Console.WriteLine(user.PasswordHash);
 
